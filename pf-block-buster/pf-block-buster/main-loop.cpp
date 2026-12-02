@@ -83,9 +83,7 @@ bool saveGame(int score, int lives, int bricks[][10], int Rows, int Cols)
     {
         for (int c = 0; c < Cols; c++)
         {
-            fout << bricks[r][c];
-            if (c < Cols - 1) 
-                fout << " ";
+            fout << bricks[r][c]<<" ";
         }
         fout << "\n";
     }
@@ -164,7 +162,7 @@ bool startNewGame(int& gameState, int& score, int& lives, int bricks[][10],int& 
 
 void spawnPowerUp(float cx, float cy, bool puActive[], float puX[], float puY[], int puType[])
 {
-    if (rand() % 100 >= 25) 
+    if (rand() % 100 >= 15) 
         return;
     for (int i = 0; i < 8; i++)
     {
@@ -195,8 +193,10 @@ void handleEvents(RenderWindow& window, int& gameState, int& menuChoice, string&
             {
                 isLaunched = true;
                 dy = -5.f;
-                if (rand() % 2 == 0) dx = -3.f;
-                else                 dx = 3.f;
+                if (rand() % 2 == 0) 
+                    dx = -3.f;
+                else                 
+                    dx = 3.f;
             }
         }
 
@@ -250,7 +250,7 @@ void handleEvents(RenderWindow& window, int& gameState, int& menuChoice, string&
                     menuMessage = "Game saved";
                 }
             }
-            else  // game over or you win
+            else if (gameState==2)  // game over or you win
             {
                 if (keyPressed->code == Keyboard::Key::Enter)
                 {
@@ -283,8 +283,9 @@ void updatePaddle(float& paddleX, float paddleY, float paddleW, int windX, Recta
     paddle.setPosition({ paddleX, paddleY });
 }
 
-void updateBall(bool& isLaunched, float& ballX, float& ballY, float ballD,float paddleX, float paddleY, float paddleW, float paddleH,int windX, int windY,float& dx, float& dy, CircleShape& ball,int rows, int cols, int bricks[][10], int& score,bool puActive[], float puX[], float puY[], int puType[],int slowTimer)
+void updateBall(bool& isLaunched, float& ballX, float& ballY, float ballD,float paddleX, float paddleY, float paddleW, float paddleH,int windX, int windY, float& dx, float& dy, CircleShape& ball,int rows, int cols, int bricks[][10], int& score,bool puActive[], float puX[], float puY[], int puType[],int slowTimer)
 {
+    //  Not launched: stick to paddle 
     if (isLaunched == false)
     {
         ballX = paddleX + (paddleW - ballD) * 0.5f;
@@ -302,9 +303,13 @@ void updateBall(bool& isLaunched, float& ballX, float& ballY, float ballD,float 
         stepY = dy * 0.5f;
     }
 
-    // ---- X step ----
+    // =========================  X  =========================
+    int hitRow = -1, hitCol = -1;
+    bool hit = false;
+
     ballX = ballX + stepX;
 
+    // Left / Right walls
     if (ballX > windX - ballD || ballX < 0.f)
     {
         ballX = ballX - stepX;
@@ -314,63 +319,53 @@ void updateBall(bool& isLaunched, float& ballX, float& ballY, float ballD,float 
     float cornersX[4] = { ballX, ballX + ballD, ballX + ballD, ballX };
     float cornersY[4] = { ballY, ballY, ballY + ballD, ballY + ballD };
 
-    int ids[4] = { -1, -1, -1, -1 };
-    int nIds = 0;
-    bool hitX = false;
-
     for (int i = 0; i < 4; i++)
     {
         float cx = cornersX[i];
         float cy = cornersY[i];
-        if (cx < 600 && cx >= 0 && cy < 300 && cy >= 100)
+        if (cx < cols * 60 && cx >= 0 && cy < 100 + rows * 25 && cy >= 100)
         {
             int row = (int)((cy - 100) / 25);
             int col = (int)(cx / 60);
-            if (bricks[row][col] > 0)
+            if (row >= 0 && row < rows && col >= 0 && col < cols &&
+                bricks[row][col] > 0)
             {
-                int id = row * 10 + col;
-                bool dup = false;
-                for (int k = 0; k < nIds; k++)
+                if (row != hitRow || col != hitCol)
                 {
-                    if (ids[k] == id) 
-                    { 
-                        dup = true; 
-                        break; 
+                    bricks[row][col]--;
+                    if (bricks[row][col] == 0)
+                    {
+                        score += 50;
+                        spawnPowerUp(col * 60.f + 30.f,
+                            100.f + row * 25.f + 12.5f,
+                            puActive, puX, puY, puType);
                     }
+                    else
+                    {
+                        score += 10;
+                    }
+                    hitRow = row;
+                    hitCol = col;
                 }
-                if (dup) 
-                { 
-                    hitX = true; 
-                    continue;
-                }
-
-                ids[nIds] = id;
-                nIds++;
-
-                bricks[row][col] = bricks[row][col] - 1;
-                if (bricks[row][col] == 0)
-                {
-                    score = score + 50;
-                    spawnPowerUp(col * 60.f + 30.f, 100.f + row * 25.f + 12.5f,
-                        puActive, puX, puY, puType);
-                }
-                else
-                {
-                    score = score + 10;
-                }
-                hitX = true;
+                hit = true;
             }
         }
     }
-    if (hitX == true)
+
+    if (hit)
     {
         ballX = ballX - stepX;
         dx = -dx;
     }
 
-    // ---- Y step ----
+    // =========================  Y  =========================
+    hitRow = -1;
+    hitCol = -1;
+    hit = false;
+
     ballY = ballY + stepY;
 
+    // Ceiling
     if (ballY < 50.f)
     {
         ballY = ballY - stepY;
@@ -380,66 +375,55 @@ void updateBall(bool& isLaunched, float& ballX, float& ballY, float ballD,float 
     float cornersX2[4] = { ballX, ballX + ballD, ballX + ballD, ballX };
     float cornersY2[4] = { ballY, ballY, ballY + ballD, ballY + ballD };
 
-    int ids2[4] = { -1, -1, -1, -1 };
-    int nIds2 = 0;
-    bool hitY = false;
-
     for (int i = 0; i < 4; i++)
     {
         float cx = cornersX2[i];
         float cy = cornersY2[i];
-        if (cx < 600 && cx >= 0 && cy < 300 && cy >= 100)
+        if (cx < cols * 60 && cx >= 0 && cy < 100 + rows * 25 && cy >= 100)
         {
             int row = (int)((cy - 100) / 25);
             int col = (int)(cx / 60);
-            if (bricks[row][col] > 0)
+            if (row >= 0 && row < rows && col >= 0 && col < cols &&
+                bricks[row][col] > 0)
             {
-                int id = row * 10 + col;
-                bool dup = false;
-                for (int k = 0; k < nIds2; k++)
+                if (row != hitRow || col != hitCol)
                 {
-                    if (ids2[k] == id) 
-                    { 
-                        dup = true; 
-                        break; 
+                    bricks[row][col]--;
+                    if (bricks[row][col] == 0)
+                    {
+                        score += 50;
+                        spawnPowerUp(col * 60.f + 30.f,
+                            100.f + row * 25.f + 12.5f,
+                            puActive, puX, puY, puType);
                     }
+                    else
+                    {
+                        score += 10;
+                    }
+                    hitRow = row;
+                    hitCol = col;
                 }
-                if (dup) 
-                { 
-                    hitY = true; 
-                    continue; 
-                }
-
-                ids2[nIds2] = id;
-                nIds2++;
-
-                bricks[row][col] = bricks[row][col] - 1;
-                if (bricks[row][col] == 0)
-                {
-                    score = score + 50;
-                    spawnPowerUp(col * 60.f + 30.f, 100.f + row * 25.f + 12.5f,
-                        puActive, puX, puY, puType);
-                }
-                else
-                {
-                    score = score + 10;
-                }
-                hitY = true;
+                hit = true;
             }
         }
     }
-    if (hitY == true)
+
+    if (hit)
     {
         ballY = ballY - stepY;
         dy = -dy;
     }
 
-    // ---- Paddle collision ----
-    if (ballY + ballD >= paddleY && ballX + ballD >= paddleX && ballX <= paddleX + paddleW && dy > 0.f && ballY <= paddleY + paddleH)
+    // =========================  Paddle  =========================
+    if (ballY + ballD >= paddleY &&
+        ballX + ballD >= paddleX &&
+        ballX <= paddleX + paddleW &&
+        dy > 0.f &&
+        ballY <= paddleY + paddleH)
     {
         ballY = 638.f;
 
-        int part = (int)((ballX + 6 - paddleX) * 4.f / paddleW);
+        int part = (int)((ballX + 6.f - paddleX) * 4.f / paddleW);
         if (part < 0) 
             part = 0;
         else if (part > 3) 
@@ -451,15 +435,14 @@ void updateBall(bool& isLaunched, float& ballX, float& ballY, float ballD,float 
             dx = -3.f;
         else if (part == 2) 
             dx = 3.f;
-        else                
+        else
             dx = 6.f;
 
-        dy = -5.f;
+        dy = -dy;
     }
 
     ball.setPosition({ ballX, ballY });
 }
-
 void lifecount(int& lives, bool& isLaunched, float& ballX, float& ballY,float paddleX, float paddleY, float paddleW, float ballD, int windY,bool puActive[], int& wideTimer, int& slowTimer)
 {
     if (ballY > windY)
@@ -621,8 +604,10 @@ void drawMenu(RenderWindow& window, int menuChoice, string menuMessage, sf::Font
         sf::Text t(font);
         t.setString(labels[i]);
         t.setCharacterSize(32);
-        if (i == menuChoice) t.setFillColor(sf::Color(100, 255, 150));
-        else                 t.setFillColor(sf::Color(200, 200, 220));
+        if (i == menuChoice) 
+            t.setFillColor(sf::Color(100, 255, 150));
+        else
+            t.setFillColor(sf::Color(200, 200, 220));
         t.setPosition({ 210.f, 300.f + i * 60.f });
         window.draw(t);
     }
@@ -650,17 +635,23 @@ void drawEndScreen(RenderWindow& window, int gameState, int score, sf::Font& fon
     bool win = (gameState == 3);
 
     sf::RectangleShape bg({ 600.f, 700.f });
-    if (win) bg.setFillColor(sf::Color(10, 40, 10));
-    else     bg.setFillColor(sf::Color(45, 10, 10));
+    if (win) 
+        bg.setFillColor(sf::Color(10, 40, 10));
+    else    
+        bg.setFillColor(sf::Color(45, 10, 10));
     window.draw(bg);
 
     sf::Text title(font);
-    if (win) title.setString("YOU WIN!");
-    else     title.setString("GAME OVER");
+    if (win) 
+        title.setString("YOU WIN!");
+    else
+        title.setString("GAME OVER");
     title.setCharacterSize(56);
     title.setStyle(sf::Text::Bold);
-    if (win) title.setFillColor(sf::Color(100, 255, 150));
-    else     title.setFillColor(sf::Color(255, 100, 100));
+    if (win) 
+        title.setFillColor(sf::Color(100, 255, 150));
+    else    
+        title.setFillColor(sf::Color(255, 100, 100));
     title.setPosition({ 150.f, 240.f });
     window.draw(title);
 
@@ -726,9 +717,9 @@ int main()
     srand(time(0));
 
     sf::Font font;
-    if (!font.openFromFile("arial.ttf"))
+    if (!font.openFromFile("C:/Windows/Fonts/arial.ttf"))
     {
-        font.openFromFile("C:/Windows/Fonts/arial.ttf");
+        cout << "Not found";
     }
 
     int gameState = 0;
