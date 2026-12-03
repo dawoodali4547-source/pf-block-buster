@@ -7,6 +7,7 @@
 using namespace sf;
 using namespace std;
 
+//few instructions that hold some pre-fixed values
 // gameState values: 0 = menu, 1 = playing, 2 = game over, 3 = you win
 // menuChoice values: 0 = new game, 1 = continue, 2 = exit
 // puType values: 1 = wide paddle, 2 = extra life, 3 = slow ball
@@ -88,11 +89,13 @@ bool saveGame(int score, int lives, int bricks[][10], int Rows, int Cols)
         fout << "\n";
     }
     return true;
+    fout.close();
 }
 
 void clearSave()
 {
     ofstream f("savegame.txt");
+    f.close();
 }
 
 bool loadSave(int& gameState, int& score, int& lives, int bricks[][10],int& Rows, int& Cols,float& paddleX, float& paddleW, float& ballX, float& ballY,bool& isLaunched, float& dx, float& dy)
@@ -106,6 +109,13 @@ bool loadSave(int& gameState, int& score, int& lives, int bricks[][10],int& Rows
         return false;
 
     int temp[8][10];
+    for (int r = 0; r < 8; r++)      //initializing array so it not hold any garbage value
+    {
+        for (int c = 0; c < 10; c++)
+        {
+            temp[r][c] = 0;
+        }
+    }
     for (int r = 0; r < 8; r++)
     {
         for (int c = 0; c < 10; c++)
@@ -118,7 +128,7 @@ bool loadSave(int& gameState, int& score, int& lives, int bricks[][10],int& Rows
 
     score = s;
     lives = l;
-    for (int r = 0; r < 8; r++)
+    for (int r = 0; r < 8; r++)          //copying data from temp to bricks array
     {
         for (int c = 0; c < 10; c++)
         {
@@ -175,6 +185,8 @@ void spawnPowerUp(float cx, float cy, bool puActive[], float puX[], float puY[],
             return;
         }
     }
+
+    return;
 }
 
 void handleEvents(RenderWindow& window, int& gameState, int& menuChoice, string& menuMessage,bool& isLaunched, float& dx, float& dy,int& score, int& lives, int bricks[][10], int& Rows, int& Cols,float& paddleX, float& paddleW, float& ballX, float& ballY,bool puActive[], int& wideTimer, int& slowTimer)
@@ -186,7 +198,7 @@ void handleEvents(RenderWindow& window, int& gameState, int& menuChoice, string&
             window.close();
         }
 
-        // Launching the ball — your original style (isKeyPressed inside event loop)
+        // Launching the ball 
         if (gameState == 1 && isLaunched == false)
         {
             if (Keyboard::isKeyPressed(Keyboard::Key::Space))
@@ -218,17 +230,14 @@ void handleEvents(RenderWindow& window, int& gameState, int& menuChoice, string&
                 {
                     if (menuChoice == 0)  // new game
                     {
-                        if (!startNewGame(gameState, score, lives, bricks, Rows, Cols,
-                            paddleX, paddleW, ballX, ballY, isLaunched, dx, dy,
-                            puActive, wideTimer, slowTimer))
+                        if (!startNewGame(gameState, score, lives, bricks, Rows, Cols,paddleX, paddleW, ballX, ballY, isLaunched, dx, dy,puActive, wideTimer, slowTimer))
                             menuMessage = "level.txt not found";
                         else
                             menuMessage = "";
                     }
                     else if (menuChoice == 1)  // continue
                     {
-                        if (!loadSave(gameState, score, lives, bricks, Rows, Cols,
-                            paddleX, paddleW, ballX, ballY, isLaunched, dx, dy))
+                        if (!loadSave(gameState, score, lives, bricks, Rows, Cols,paddleX, paddleW, ballX, ballY, isLaunched, dx, dy))
                             menuMessage = "No saved game";
                         else
                             menuMessage = "";
@@ -336,9 +345,7 @@ void updateBall(bool& isLaunched, float& ballX, float& ballY, float ballD,float 
                     if (bricks[row][col] == 0)
                     {
                         score += 50;
-                        spawnPowerUp(col * 60.f + 30.f,
-                            100.f + row * 25.f + 12.5f,
-                            puActive, puX, puY, puType);
+                        spawnPowerUp(col * 60.f + 30.f,100.f + row * 25.f + 12.5f,puActive, puX, puY, puType);
                     }
                     else
                     {
@@ -366,7 +373,7 @@ void updateBall(bool& isLaunched, float& ballX, float& ballY, float ballD,float 
     ballY = ballY + stepY;
 
     // Ceiling
-    if (ballY < 50.f)
+    if (ballY < 100.f)
     {
         ballY = ballY - stepY;
         dy = -dy;
@@ -392,9 +399,7 @@ void updateBall(bool& isLaunched, float& ballX, float& ballY, float ballD,float 
                     if (bricks[row][col] == 0)
                     {
                         score += 50;
-                        spawnPowerUp(col * 60.f + 30.f,
-                            100.f + row * 25.f + 12.5f,
-                            puActive, puX, puY, puType);
+                        spawnPowerUp(col * 60.f + 30.f,100.f + row * 25.f + 12.5f,puActive, puX, puY, puType);
                     }
                     else
                     {
@@ -415,13 +420,21 @@ void updateBall(bool& isLaunched, float& ballX, float& ballY, float ballD,float 
     }
 
     // =========================  Paddle  =========================
-    if (ballY + ballD >= paddleY &&
-        ballX + ballD >= paddleX &&
-        ballX <= paddleX + paddleW &&
-        dy > 0.f &&
-        ballY <= paddleY + paddleH)
+    if (ballY + ballD >= paddleY &&ballX + ballD >= paddleX &&ballX <= paddleX + paddleW &&dy > 0.f &&ballY <= paddleY + paddleH)
     {
-        ballY = 638.f;
+
+        int ballR = ballD / 2;
+
+        //To Stop Vertical Reversing of Ball when it collides with the sides or lower edges of paddle
+        if (ballY + ballR > paddleY)
+        {
+            dx = -dx;
+        }
+        else
+        {
+            ballY = 638.f;
+            dy = -dy;
+        }
 
         int part = (int)((ballX + 6.f - paddleX) * 4.f / paddleW);
         if (part < 0) 
@@ -438,7 +451,6 @@ void updateBall(bool& isLaunched, float& ballX, float& ballY, float ballD,float 
         else
             dx = 6.f;
 
-        dy = -dy;
     }
 
     ball.setPosition({ ballX, ballY });
@@ -503,10 +515,7 @@ void updatePowerUps(bool puActive[], float puX[], float puY[], int puType[],floa
 
         puY[i] = puY[i] + 3.f;
 
-        bool caught = (puX[i] + 20.f > paddleX) &&
-            (puX[i] < paddleX + paddleW) &&
-            (puY[i] + 20.f > paddleY) &&
-            (puY[i] < paddleY + paddleH);
+        bool caught = (puX[i] + 20.f > paddleX) &&(puX[i] < paddleX + paddleW) &&(puY[i] + 20.f > paddleY) &&(puY[i] < paddleY + paddleH);
 
         if (caught)
         {
@@ -708,15 +717,10 @@ int main()
 {
     int windX = 600, windY = 700;
 
-    RenderWindow window(
-        VideoMode({ 600, 700 }),
-        "Block Buster by bit hunters "
-    );
+    RenderWindow window(VideoMode({ 600, 700 }),"Block Buster by bit hunters ");
     window.setFramerateLimit(60);
 
-    srand(time(0));
-
-    sf::Font font;
+    Font font;
     if (!font.openFromFile("C:/Windows/Fonts/arial.ttf"))
     {
         cout << "Not found";
