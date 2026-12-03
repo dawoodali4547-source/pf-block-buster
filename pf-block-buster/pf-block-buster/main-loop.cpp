@@ -47,16 +47,13 @@ bool loadLevel(int bricks[][10], int& Rows, int& Cols)
     return true;
 }
 
-void drawBricks(sf::RenderWindow& window, int bricks[][10], int& Rows, int& Cols)
+void drawBricks(RenderWindow& window, int bricks[][10], int& Rows, int& Cols)
 {
     const float BRICK_W = 60.f;
     const float BRICK_H = 25.f;
     const float BRICKS_Y = 100.f;
-    sf::Color colors[4] = { sf::Color(25, 25, 45),
-                           sf::Color::Green,
-                           sf::Color::Yellow,
-                           sf::Color::Red };
-    sf::RectangleShape brick({ BRICK_W - 2.f, BRICK_H - 2.f });
+    Color colors[4] = { Color(25, 25, 45),Color::Green,Color::Yellow,Color::Red };
+    RectangleShape brick({ BRICK_W - 2.f, BRICK_H - 2.f });
 
     for (int r = 0; r < Rows; r++)
     {
@@ -545,141 +542,153 @@ void updatePowerUps(bool puActive[], float puX[], float puY[], int puType[],floa
         paddleW = 100.f;
 }
 
-void showScore(RenderWindow& window, int score, sf::Font& font, int lives)
+void showScore(RenderWindow& window, int score, Font& font, int lives)
 {
-    sf::RectangleShape strip({ 600.f, 50.f });
-    strip.setFillColor(sf::Color(10, 10, 30));
+    RectangleShape strip({ 600.f, 50.f });
+    strip.setFillColor(Color(10, 10, 30));
     window.draw(strip);
 
-    sf::Text scoreText(font);
+    Text scoreText(font);
     scoreText.setString("SCORE  " + std::to_string(score));
     scoreText.setCharacterSize(22);
-    scoreText.setFillColor(sf::Color::White);
+    scoreText.setFillColor(Color::White);
     scoreText.setPosition({ 20.f, 12.f });
     window.draw(scoreText);
 
-    sf::Text livesText(font);
+    Text livesText(font);
     livesText.setString("LIVES  " + std::to_string(lives));
     livesText.setCharacterSize(22);
-    livesText.setFillColor(sf::Color::White);
+    livesText.setFillColor(Color::White);
     livesText.setPosition({ 460.f, 12.f });
     window.draw(livesText);
 }
 
-void drawPowerUps(RenderWindow& window, bool puActive[], float puX[], float puY[], int puType[], sf::Font& font)
+void drawPowerUps(RenderWindow& window, bool puActive[], float puX[], float puY[], int puType[], Font& font)
 {
     for (int i = 0; i < 8; i++)
     {
         if (!puActive[i]) 
             continue;
 
-        sf::Color col;
+        Color col;
         string label;
-        if (puType[i] == 1) { col = sf::Color(80, 180, 255);  label = "W"; }
-        else if (puType[i] == 2) { col = sf::Color(80, 255, 120);  label = "+"; }
-        else { col = sf::Color(255, 160, 60);  label = "S"; }
+        if (puType[i] == 1) 
+        { 
+            col = Color(80, 180, 255);  
+            label = "W"; 
+        }
+        else if (puType[i] == 2) 
+        { 
+            col = Color(80, 255, 120);  
+            label = "+"; 
+        }
+        else 
+        { 
+            col = Color(255, 160, 60);  
+            label = "S"; 
+        }
 
-        sf::RectangleShape r({ 20.f, 20.f });
+        RectangleShape r({ 20.f, 20.f });
         r.setFillColor(col);
         r.setPosition({ puX[i], puY[i] });
         window.draw(r);
 
-        sf::Text t(font);
+        Text t(font);
         t.setString(label);
         t.setCharacterSize(16);
-        t.setFillColor(sf::Color::Black);
+        t.setFillColor(Color::Black);
         t.setPosition({ puX[i] + 6.f, puY[i] + 1.f });
         window.draw(t);
     }
 }
 
-void drawMenu(RenderWindow& window, int menuChoice, string menuMessage, sf::Font& font)
+void drawMenu(RenderWindow& window, int menuChoice, string menuMessage, Font& font)
 {
-    sf::RectangleShape bg({ 600.f, 700.f });
-    bg.setFillColor(sf::Color(15, 15, 40));
+    RectangleShape bg({ 600.f, 700.f });
+    bg.setFillColor(Color(15, 15, 40));
     window.draw(bg);
 
-    sf::Text title(font);
+    Text title(font);
     title.setString("BLOCK BUSTER");
     title.setCharacterSize(48);
-    title.setStyle(sf::Text::Bold);
-    title.setFillColor(sf::Color(100, 210, 255));
+    title.setStyle(Text::Bold);
+    title.setFillColor(Color(100, 210, 255));
     title.setPosition({ 110.f, 130.f });
     window.draw(title);
 
     string labels[3] = { "New Game", "Continue", "Exit" };
     for (int i = 0; i < 3; i++)
     {
-        sf::Text t(font);
+        Text t(font);
         t.setString(labels[i]);
         t.setCharacterSize(32);
         if (i == menuChoice) 
-            t.setFillColor(sf::Color(100, 255, 150));
+            t.setFillColor(Color(100, 255, 150));
         else
-            t.setFillColor(sf::Color(200, 200, 220));
+            t.setFillColor(Color(200, 200, 220));
         t.setPosition({ 210.f, 300.f + i * 60.f });
         window.draw(t);
     }
 
     if (menuMessage != "")
     {
-        sf::Text m(font);
+        Text m(font);
         m.setString(menuMessage);
         m.setCharacterSize(20);
-        m.setFillColor(sf::Color(255, 200, 100));
+        m.setFillColor(Color(255, 200, 100));
         m.setPosition({ 200.f, 540.f });
         window.draw(m);
     }
 
-    sf::Text hint(font);
+    Text hint(font);
     hint.setString("Up / Down to move    Enter to select");
     hint.setCharacterSize(18);
-    hint.setFillColor(sf::Color(140, 140, 170));
+    hint.setFillColor(Color(140, 140, 170));
     hint.setPosition({ 100.f, 640.f });
     window.draw(hint);
 }
 
-void drawEndScreen(RenderWindow& window, int gameState, int score, sf::Font& font)
+void drawEndScreen(RenderWindow& window, int gameState, int score, Font& font)
 {
     bool win = (gameState == 3);
 
-    sf::RectangleShape bg({ 600.f, 700.f });
+    RectangleShape bg({ 600.f, 700.f });
     if (win) 
-        bg.setFillColor(sf::Color(10, 40, 10));
+        bg.setFillColor(Color(10, 40, 10));
     else    
-        bg.setFillColor(sf::Color(45, 10, 10));
+        bg.setFillColor(Color(45, 10, 10));
     window.draw(bg);
 
-    sf::Text title(font);
+    Text title(font);
     if (win) 
         title.setString("YOU WIN!");
     else
         title.setString("GAME OVER");
     title.setCharacterSize(56);
-    title.setStyle(sf::Text::Bold);
+    title.setStyle(Text::Bold);
     if (win) 
-        title.setFillColor(sf::Color(100, 255, 150));
+        title.setFillColor(Color(100, 255, 150));
     else    
-        title.setFillColor(sf::Color(255, 100, 100));
+        title.setFillColor(Color(255, 100, 100));
     title.setPosition({ 150.f, 240.f });
     window.draw(title);
 
-    sf::Text sc(font);
+    Text sc(font);
     sc.setString("Final Score: " + std::to_string(score));
     sc.setCharacterSize(30);
-    sc.setFillColor(sf::Color::White);
+    sc.setFillColor(Color::White);
     sc.setPosition({ 180.f, 380.f });
     window.draw(sc);
 
-    sf::Text p(font);
+    Text p(font);
     p.setString("Press Enter to return to menu");
     p.setCharacterSize(22);
-    p.setFillColor(sf::Color(200, 200, 220));
+    p.setFillColor(Color(200, 200, 220));
     p.setPosition({ 140.f, 490.f });
     window.draw(p);
 }
 
-void renderGame(RenderWindow& window, int gameState, int menuChoice, string menuMessage,int bricks[][10], int rows, int cols,RectangleShape& paddle, CircleShape& ball,int score, int lives, sf::Font& font, bool isLaunched,bool puActive[], float puX[], float puY[], int puType[])
+void renderGame(RenderWindow& window, int gameState, int menuChoice, string menuMessage,int bricks[][10], int rows, int cols,RectangleShape& paddle, CircleShape& ball,int score, int lives, Font& font, bool isLaunched,bool puActive[], float puX[], float puY[], int puType[])
 {
     window.clear(Color(15, 15, 40));
 
@@ -697,10 +706,10 @@ void renderGame(RenderWindow& window, int gameState, int menuChoice, string menu
 
         if (isLaunched == false)
         {
-            sf::Text h(font);
+            Text h(font);
             h.setString("Press Space to launch");
             h.setCharacterSize(20);
-            h.setFillColor(sf::Color(150, 200, 255));
+            h.setFillColor(Color(150, 200, 255));
             h.setPosition({ 175.f, 545.f });
             window.draw(h);
         }
